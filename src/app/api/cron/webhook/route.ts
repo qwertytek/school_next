@@ -1,13 +1,19 @@
 import { NextResponse } from 'next/server';
 import { processWebhooks } from '@/lib/webhooks';
 
-// This route will be triggered by Vercel Cron
-export async function GET() {
+export async function GET(request: Request) {
+  const cronSecret = process.env.CRON_SECRET;
+  const requestSecret = request.headers.get('authorization')?.replace('Bearer ', '');
+
+  if (!cronSecret || requestSecret !== cronSecret) {
+    return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+  }
+
   try {
-    // Implement your logic to process scheduled webhooks
     await processWebhooks();
     return NextResponse.json({ success: true });
   } catch (error) {
-    return NextResponse.json({ success: false, error: (error as Error).message }, { status: 500 });
+    const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred';
+    return NextResponse.json({ success: false, error: errorMessage }, { status: 500 });
   }
 }

@@ -1,5 +1,5 @@
-import { sendEmail, sendLessonPublishedEmail, sendSubscriptionConfirmationEmail } from '../email';
-import { lessonPublishedTemplate, subscriptionConfirmationTemplate } from '../email-templates';
+import { sendEmail, sendLessonPublishedEmail, sendSubscriptionConfirmationEmail } from '@/lib/email';
+import { lessonPublishedTemplate, subscriptionConfirmationTemplate } from '@/lib/email-templates';
 
 jest.mock('nodemailer', () => ({
   createTransport: jest.fn(() => ({

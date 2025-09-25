@@ -1,11 +1,11 @@
 import { PrismaClient, UserRole } from '@prisma/client'
-import bcryptjs from 'bcryptjs'
+import bcrypt from 'bcrypt'
 
 const prisma = new PrismaClient()
 
 async function main() {
   const defaultPassword = 'password123'
-  const hashedPassword = await bcryptjs.hash(defaultPassword, 10)
+  const hashedPassword = await bcrypt.hash(defaultPassword, 10)
   console.log('🌱 Seeding database...')
 
   // Create admin user

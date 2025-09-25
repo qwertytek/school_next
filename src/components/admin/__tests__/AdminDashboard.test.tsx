@@ -1,4 +1,5 @@
 import { render, screen, waitFor } from "@testing-library/react";
+import { SessionProvider } from "next-auth/react";
 import AdminDashboard from "../AdminDashboard";
 
 global.fetch = jest.fn();
@@ -16,8 +17,12 @@ describe("AdminDashboard", () => {
 
   it("renders statistics", async () => {
     (fetch as jest.Mock).mockResolvedValueOnce({ ok: true, json: async () => mockStats });
-    render(<AdminDashboard />);
-    expect(screen.getByText(/Loading statistics/i)).toBeInTheDocument();
+    render(
+      <SessionProvider session={{ user: { role: "ADMIN" }, expires: "1" }}>
+        <AdminDashboard />
+      </SessionProvider>
+    );
+    expect(screen.getByText(/Loading dashboard/i)).toBeInTheDocument();
     await waitFor(() => expect(screen.getByText("10")).toBeInTheDocument());
     expect(screen.getByText("5")).toBeInTheDocument();
     expect(screen.getByText("3")).toBeInTheDocument();
@@ -25,7 +30,11 @@ describe("AdminDashboard", () => {
 
   it("shows error on fetch failure", async () => {
     (fetch as jest.Mock).mockResolvedValueOnce({ ok: false });
-    render(<AdminDashboard />);
+    render(
+      <SessionProvider session={{ user: { role: "ADMIN" }, expires: "1" }}>
+        <AdminDashboard />
+      </SessionProvider>
+    );
     await waitFor(() => expect(screen.getByText(/Failed to fetch statistics/i)).toBeInTheDocument());
   });
 });

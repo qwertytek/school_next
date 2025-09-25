@@ -1,31 +1,45 @@
-import { lessonPublishedTemplate, subscriptionConfirmationTemplate } from "./email-templates";
+import { prisma } from '@/lib/db';
+import { sendEmail as send } from '@/lib/send-email';
+import { lessonPublishedTemplate, subscriptionConfirmationTemplate } from '@/lib/email-templates';
 
-export async function sendLessonPublishedEmail({ to, userName, courseTitle, lessonTitle, lessonUrl }: { to: string; userName: string; courseTitle: string; lessonTitle: string; lessonUrl: string }) {
-  const html = lessonPublishedTemplate({ userName, courseTitle, lessonTitle, lessonUrl });
-  return sendEmail({ to, subject: `New lesson published: ${lessonTitle}`, html });
-}
+export const sendEmail = send;
 
-export async function sendSubscriptionConfirmationEmail({ to, userName, courseTitle }: { to: string; userName: string; courseTitle: string }) {
-  const html = subscriptionConfirmationTemplate({ userName, courseTitle });
-  return sendEmail({ to, subject: `Subscription confirmed: ${courseTitle}`, html });
-}
-import nodemailer from "nodemailer";
-
-const transporter = nodemailer.createTransport({
-  host: process.env.SMTP_HOST,
-  port: Number(process.env.SMTP_PORT) || 587,
-  secure: false,
-  auth: {
-    user: process.env.SMTP_USER,
-    pass: process.env.SMTP_PASS,
-  },
-});
-
-export async function sendEmail({ to, subject, html }: { to: string; subject: string; html: string }) {
-  return transporter.sendMail({
-    from: process.env.SMTP_FROM || process.env.SMTP_USER,
-    to,
-    subject,
-    html,
+export async function sendScheduledEmails() {
+  const users = await prisma.user.findMany({
+    where: {
+      notifications: {
+        some: {
+          read: false,
+        },
+      },
+    },
+    include: {
+      notifications: {
+        where: {
+          read: false,
+        },
+      },
+    },
   });
+
+  for (const user of users) {
+    if (user.notifications.length > 0) {
+      const html = user.notifications.map((n) => `<p>${n.title}: ${n.message}</p>`).join('');
+      await sendEmail({
+        to: user.email,
+        subject: 'You have new notifications',
+        html,
+      });
+    }
+  }
+}
+
+export async function sendLessonPublishedEmail({ to, userName, courseTitle, lessonTitle, lessonUrl }: { to: string; userName: string; courseTitle: string; lessonTitle: string; lessonUrl: string; }) {
+  const html = lessonPublishedTemplate({ userName, courseTitle, lessonTitle, lessonUrl });
+  return await sendEmail({ to, subject: `New Lesson Published in ${courseTitle}`, html });
+}
+
+export async function sendSubscriptionConfirmationEmail({ to, userName, courseTitle }: { to: string; userName: string; courseTitle: string; }) {
+  const html = subscriptionConfirmationTemplate({ userName, courseTitle });
+  return await sendEmail({ to, subject: `Subscription Confirmed for ${courseTitle}`, html });
 }

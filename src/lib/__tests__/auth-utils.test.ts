@@ -20,43 +20,49 @@ import { getServerSession } from 'next-auth/next';
 jest.mock('next-auth/next');
 const mockGetServerSession = getServerSession as jest.MockedFunction<typeof getServerSession>;
 
+import { prisma } from '@/lib/db';
+
+jest.mock('@/lib/db', () => ({
+  prisma: {
+    subscription: {
+      findUnique: jest.fn(),
+    },
+  },
+}));
+
 describe('Auth Utils', () => {
   describe('hasActiveSubscription', () => {
-    const mockFindUnique = jest.fn();
-    jest.mock('../db', () => ({
-      prisma: { subscription: { findUnique: mockFindUnique } }
-    }));
     afterEach(() => {
-      mockFindUnique.mockReset();
+      jest.clearAllMocks();
     });
     it('returns true for active subscription with valid period', async () => {
-      mockFindUnique.mockResolvedValue({
+      (prisma.subscription.findUnique as jest.Mock).mockResolvedValue({
         status: 'ACTIVE',
-        currentPeriodEnd: new Date(Date.now() + 1000000)
+        currentPeriodEnd: new Date(Date.now() + 1000000),
       });
       const { hasActiveSubscription } = await import('../auth-utils');
       const result = await hasActiveSubscription('user1', 'course1');
       expect(result).toBe(true);
     });
     it('returns false for missing subscription', async () => {
-      mockFindUnique.mockResolvedValue(null);
+      (prisma.subscription.findUnique as jest.Mock).mockResolvedValue(null);
       const { hasActiveSubscription } = await import('../auth-utils');
       const result = await hasActiveSubscription('user1', 'course1');
       expect(result).toBe(false);
     });
     it('returns false for non-active status', async () => {
-      mockFindUnique.mockResolvedValue({
+      (prisma.subscription.findUnique as jest.Mock).mockResolvedValue({
         status: 'CANCELED',
-        currentPeriodEnd: new Date(Date.now() + 1000000)
+        currentPeriodEnd: new Date(Date.now() + 1000000),
       });
       const { hasActiveSubscription } = await import('../auth-utils');
       const result = await hasActiveSubscription('user1', 'course1');
       expect(result).toBe(false);
     });
     it('returns false for expired period', async () => {
-      mockFindUnique.mockResolvedValue({
+      (prisma.subscription.findUnique as jest.Mock).mockResolvedValue({
         status: 'ACTIVE',
-        currentPeriodEnd: new Date(Date.now() - 1000000)
+        currentPeriodEnd: new Date(Date.now() - 1000000),
       });
       const { hasActiveSubscription } = await import('../auth-utils');
       const result = await hasActiveSubscription('user1', 'course1');
